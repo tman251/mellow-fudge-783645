@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trip-Ledger — NEMT Dispatch Software</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy: #0a1d3b; --blue: #1356d6; --blue-lt: #2e72ff;
+      --green: #2ea84e; --green-lt: #4ecb6e;
+      --offwhite: #f0f4fc; --white: #ffffff;
+      --gray: #64748b; --gray-lt: #e2e8f4; --text: #0f1e38;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--offwhite); color: var(--text); overflow-x: hidden; }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 6%; height: 70px;
+      background: rgba(10,29,59,0.97); backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .nav-logo img { height: 36px; width: auto; }
+    .nav-logo-text { font-family: 'Sora', sans-serif; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+    .nav-logo-text .trip { color: #fff; }
+    .nav-logo-text .ledger { color: var(--green-lt); }
+    .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+    .nav-links a { color: rgba(255,255,255,0.72); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color .2s; }
+    .nav-links a:hover { color: #fff; }
+    .nav-cta { background: var(--green) !important; color: #fff !important; padding: 9px 22px; border-radius: 6px; font-weight: 600 !important; transition: background .2s !important; }
+    .nav-cta:hover { background: var(--green-lt) !important; }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      background: linear-gradient(145deg, #0a1d3b 0%, #0f2d5c 55%, #0e3a72 100%);
+      display: flex; align-items: center;
+      padding: 120px 6% 80px; position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 70% 50%, rgba(46,114,255,0.18) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .hero-inner {
+      max-width: 1200px; margin: 0 auto; width: 100%;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(46,168,78,0.15); border: 1px solid rgba(46,168,78,0.3);
+      color: var(--green-lt); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 6px 14px; border-radius: 100px; margin-bottom: 24px;
+    }
+    .hero-badge span { width: 6px; height: 6px; background: var(--green-lt); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+    .hero h1 {
+      font-family: 'Sora', sans-serif;
+      font-size: clamp(2.1rem, 3.8vw, 3.3rem); font-weight: 800;
+      color: #fff; line-height: 1.12; letter-spacing: -0.03em; margin-bottom: 20px;
+    }
+    .hero h1 .accent { color: var(--green-lt); }
+    .hero > .hero-inner > div > p {
+      font-size: 1.05rem; line-height: 1.7; color: rgba(255,255,255,0.68);
+      max-width: 480px; margin-bottom: 36px;
+    }
+    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--green); color: #fff; padding: 14px 32px; border-radius: 8px;
+      font-family: 'Sora', sans-serif; font-size: 0.95rem; font-weight: 700; text-decoration: none;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 20px rgba(46,168,78,0.35);
+    }
+    .btn-primary:hover { background: var(--green-lt); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(46,168,78,0.45); }
+    .btn-outline {
+      border: 1.5px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.82);
+      padding: 14px 32px; border-radius: 8px;
+      font-family: 'Sora', sans-serif; font-size: 0.95rem; font-weight: 600; text-decoration: none;
+      transition: border-color .2s, color .2s;
+    }
+    .btn-outline:hover { border-color: rgba(255,255,255,0.55); color: #fff; }
+    .hero-trial-note { margin-top: 16px; font-size: 0.82rem; color: rgba(255,255,255,0.42); }
+    .hero-trial-note strong { color: var(--green-lt); }
+    .hero-visual { display: flex; justify-content: center; align-items: center; }
+    .hero-logo-wrap { position: relative; animation: floatY 4s ease-in-out infinite; }
+    @keyframes floatY { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
+    .hero-logo-wrap img { width: 300px; max-width: 100%; filter: drop-shadow(0 30px 60px rgba(19,86,214,0.5)); }
+    .hero-glow {
+      position: absolute; width: 260px; height: 260px;
+      background: radial-gradient(circle, rgba(46,168,78,0.22) 0%, transparent 70%);
+      border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none;
+    }
+
+    /* STATS BAR */
+    .stats-bar {
+      background: var(--navy); padding: 26px 6%;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .stats-inner {
+      max-width: 1200px; margin: 0 auto;
+      display: flex; justify-content: space-around; flex-wrap: wrap; gap: 20px;
+    }
+    .stat { text-align: center; }
+    .stat-num { font-family: 'Sora', sans-serif; font-size: 1.9rem; font-weight: 800; color: var(--green-lt); }
+    .stat-label { font-size: 0.8rem; color: rgba(255,255,255,0.45); margin-top: 2px; }
+
+    /* SECTIONS */
+    section { padding: 88px 6%; }
+    .section-inner { max-width: 1200px; margin: 0 auto; }
+    .section-tag { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); margin-bottom: 12px; }
+    .section-title { font-family: 'Sora', sans-serif; font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 800; letter-spacing: -0.03em; color: var(--navy); line-height: 1.15; margin-bottom: 14px; }
+    .section-sub { font-size: 1rem; line-height: 1.7; color: var(--gray); max-width: 540px; }
+
+    /* PROBLEM */
+    .problem { background: var(--white); }
+    .problem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; margin-top: 48px; }
+    .problem-card {
+      background: var(--offwhite); border: 1px solid var(--gray-lt); border-radius: 12px; padding: 28px;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .problem-card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(10,29,59,0.08); }
+    .problem-icon { font-size: 1.8rem; margin-bottom: 14px; }
+    .problem-card h3 { font-family: 'Sora', sans-serif; font-size: 0.98rem; font-weight: 700; margin-bottom: 8px; color: var(--navy); }
+    .problem-card p { font-size: 0.88rem; line-height: 1.62; color: var(--gray); }
+
+    /* FEATURES */
+    .features { background: var(--offwhite); }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; margin-top: 48px; }
+    .feature-card {
+      background: var(--white); border: 1px solid var(--gray-lt); border-radius: 14px; padding: 30px 26px;
+      transition: transform .2s, box-shadow .2s; position: relative; overflow: hidden;
+    }
+    .feature-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--blue), var(--green)); opacity: 0; transition: opacity .25s;
+    }
+    .feature-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(10,29,59,0.1); }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-num { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; color: var(--blue); opacity: .45; margin-bottom: 10px; }
+    .feature-icon { font-size: 1.9rem; margin-bottom: 12px; }
+    .feature-card h3 { font-family: 'Sora', sans-serif; font-size: 1rem; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+    .feature-card p { font-size: 0.87rem; line-height: 1.65; color: var(--gray); }
+
+    /* HOW IT WORKS */
+    .how { background: var(--white); }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0; margin-top: 56px; position: relative; }
+    .steps::before {
+      content: ''; position: absolute; top: 36px; left: 12%; right: 12%; height: 2px;
+      background: linear-gradient(90deg, var(--blue), var(--green)); z-index: 0;
+    }
+    .step { text-align: center; padding: 0 20px; position: relative; z-index: 1; }
+    .step-num {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--blue-lt));
+      color: #fff; font-family: 'Sora', sans-serif; font-size: 1.4rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px; box-shadow: 0 6px 20px rgba(19,86,214,0.35);
+    }
+    .step h3 { font-family: 'Sora', sans-serif; font-size: 0.94rem; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+    .step p { font-size: 0.84rem; line-height: 1.6; color: var(--gray); }
+
+    /* PRICING */
+    .pricing { background: var(--offwhite); }
+    .pricing-card-wrap { display: flex; justify-content: center; margin-top: 48px; }
+    .pricing-card {
+      background: var(--white); border: 2px solid var(--blue-lt); border-radius: 20px;
+      padding: 48px 52px; max-width: 520px; width: 100%; text-align: center;
+      box-shadow: 0 20px 60px rgba(19,86,214,0.12); position: relative; overflow: hidden;
+    }
+    .pricing-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--blue), var(--green)); }
+    .trial-badge {
+      display: inline-block; background: linear-gradient(135deg, var(--green), var(--green-lt));
+      color: #fff; font-family: 'Sora', sans-serif; font-size: 0.77rem; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 16px; border-radius: 100px; margin-bottom: 20px;
+    }
+    .pricing-card h3 { font-family: 'Sora', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+    .pricing-card .tagline { font-size: 0.9rem; color: var(--gray); margin-bottom: 32px; line-height: 1.6; }
+    .price-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin-bottom: 6px; }
+    .price-amount { font-family: 'Sora', sans-serif; font-size: 3.2rem; font-weight: 800; color: var(--navy); letter-spacing: -0.04em; }
+    .price-period { font-size: 0.95rem; color: var(--gray); }
+    .price-note { font-size: 0.82rem; color: var(--gray); margin-bottom: 32px; }
+    .price-features { list-style: none; text-align: left; margin-bottom: 36px; }
+    .price-features li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.9rem; color: var(--text); padding: 8px 0; border-bottom: 1px solid var(--gray-lt); }
+    .price-features li:last-child { border: none; }
+    .check { color: var(--green); flex-shrink: 0; margin-top: 1px; }
+    .pricing-mission {
+      margin-top: 28px; background: var(--offwhite); border-radius: 10px; padding: 20px 22px;
+      font-size: 0.87rem; line-height: 1.65; color: var(--gray); text-align: left;
+      border-left: 3px solid var(--green);
+    }
+    .pricing-mission strong { color: var(--navy); }
+
+    /* FOUNDER'S DEAL */
+    .founders-deal {
+      max-width: 720px; margin: 0 auto 40px;
+      border-radius: 20px; overflow: hidden; position: relative;
+      background: linear-gradient(150deg, #071c0f 0%, #071426 60%, #0a1d3b 100%);
+      box-shadow: 0 0 0 1.5px #2ea84e, 0 0 70px rgba(46,168,78,0.28), 0 24px 48px rgba(0,0,0,0.4);
+    }
+    .founders-deal-bg {
+      display: none;
+    }
+    .founders-deal-header {
+      background: linear-gradient(90deg, #166b2c 0%, #2ea84e 45%, #1a7a35 100%);
+      padding: 12px 26px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .founders-deal-header-left { display: flex; align-items: center; gap: 10px; }
+    .founders-deal-header-left span { font-family: 'Sora', sans-serif; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; }
+    .deal-expires-pill { font-size: 0.72rem; font-weight: 700; color: #fff; background: rgba(0,0,0,0.3); padding: 4px 13px; border-radius: 100px; white-space: nowrap; border: 1px solid rgba(255,255,255,0.25); }
+    .founders-deal-body { padding: 30px 34px 26px; }
+    .founders-deal-eyebrow { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--green-lt); margin-bottom: 8px; opacity: 0.8; }
+    .founders-deal-title { font-family: 'Sora', sans-serif; font-size: clamp(1.05rem, 2vw, 1.3rem); font-weight: 800; color: #fff; margin-bottom: 22px; line-height: 1.35; }
+    .founders-deal-title span { color: var(--green-lt); }
+    .founders-deal-steps { list-style: none; display: flex; flex-direction: column; gap: 13px; margin-bottom: 24px; }
+    .founders-deal-steps li { display: flex; align-items: flex-start; gap: 14px; font-size: 0.9rem; color: rgba(255,255,255,0.8); line-height: 1.55; }
+    .founders-deal-steps li strong { color: #fff; }
+    .deal-step-num { width: 26px; height: 26px; border-radius: 50%; color: #fff; font-family: 'Sora', sans-serif; font-size: 0.72rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+    .deal-step-num.s1 { background: var(--green); box-shadow: 0 0 12px rgba(46,168,78,0.6); }
+    .deal-step-num.s2 { background: var(--blue-lt); box-shadow: 0 0 12px rgba(46,114,255,0.5); }
+    .deal-step-num.s3 { background: linear-gradient(135deg, var(--green-lt), var(--blue-lt)); box-shadow: 0 0 12px rgba(78,203,110,0.4); }
+    .founders-deal-divider { height: 1px; background: rgba(255,255,255,0.07); margin: 0 0 20px; }
+    .deal-countdown-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+    .deal-countdown-label { font-size: 0.75rem; font-weight: 600; color: rgba(255,255,255,0.45); white-space: nowrap; }
+    .deal-countdown { display: flex; align-items: center; gap: 5px; }
+    .countdown-unit { text-align: center; }
+    .countdown-num { font-family: 'Sora', sans-serif; font-size: 1.6rem; font-weight: 800; color: #fff; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 5px 10px; min-width: 54px; display: block; line-height: 1.15; }
+    .countdown-lbl { font-size: 0.6rem; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; display: block; }
+    .countdown-sep { font-family: 'Sora', sans-serif; font-size: 1.4rem; font-weight: 800; color: rgba(255,255,255,0.2); padding-bottom: 16px; }
+    .founders-deal-fine { font-size: 0.74rem; color: rgba(255,255,255,0.28); line-height: 1.65; }
+    .founders-deal-fine strong { color: rgba(255,255,255,0.45); }
+    .faq { background: var(--white); }
+    .faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 48px; }
+    .faq-item { background: var(--offwhite); border-radius: 12px; padding: 24px 26px; border: 1px solid var(--gray-lt); }
+    .faq-item h4 { font-family: 'Sora', sans-serif; font-size: 0.94rem; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+    .faq-item p { font-size: 0.87rem; line-height: 1.65; color: var(--gray); }
+
+    /* CTA SECTION */
+    .cta-section {
+      background: linear-gradient(135deg, var(--navy) 0%, #0f2d5c 100%);
+      text-align: center; padding: 100px 6%; position: relative; overflow: hidden;
+    }
+    .cta-section::before {
+      content: ''; position: absolute;
+      width: 500px; height: 500px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(46,168,78,0.14) 0%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none;
+    }
+    .cta-section h2 { font-family: 'Sora', sans-serif; font-size: clamp(1.8rem, 3.5vw, 2.9rem); font-weight: 800; color: #fff; letter-spacing: -0.03em; margin-bottom: 14px; position: relative; }
+    .cta-section > p { font-size: 1rem; color: rgba(255,255,255,0.62); margin-bottom: 36px; position: relative; }
+    .cta-section .btn-primary { font-size: 1rem; padding: 16px 40px; position: relative; }
+    .cta-no-card { margin-top: 14px; font-size: 0.8rem; color: rgba(255,255,255,0.38); position: relative; }
+
+    /* FOOTER */
+    footer {
+      background: #060f1f; padding: 36px 6%;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    }
+    .footer-logo { display: flex; align-items: center; gap: 10px; }
+    .footer-logo img { height: 28px; }
+    .footer-logo span { font-family: 'Sora', sans-serif; font-size: 0.95rem; font-weight: 700; color: rgba(255,255,255,0.65); }
+    footer > p { font-size: 0.78rem; color: rgba(255,255,255,0.28); }
+    .footer-links { display: flex; gap: 20px; }
+    .footer-links a { font-size: 0.78rem; color: rgba(255,255,255,0.32); text-decoration: none; transition: color .2s; }
+    .footer-links a:hover { color: rgba(255,255,255,0.65); }
+
+    /* ANIMATIONS */
+    .fade-up { opacity: 0; transform: translateY(26px); transition: opacity .6s ease, transform .6s ease; }
+    .fade-up.visible { opacity: 1; transform: translateY(0); }
+
+    /* MOBILE NAV */
+    .nav-hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; padding: 4px; background: none; border: none; }
+    .nav-hamburger span { display: block; width: 22px; height: 2px; background: rgba(255,255,255,0.8); border-radius: 2px; transition: all .3s; }
+    .mobile-menu {
+      display: none; position: fixed; top: 70px; left: 0; right: 0; z-index: 199;
+      background: rgba(10,29,59,0.98); backdrop-filter: blur(14px);
+      padding: 20px 6% 28px; border-bottom: 1px solid rgba(255,255,255,0.07);
+      flex-direction: column;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 1rem; font-weight: 500; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .mobile-menu a.mobile-cta { border: none; color: var(--green-lt); font-weight: 700; margin-top: 8px; font-size: 1.05rem; }
+
+    /* WHO IS THIS FOR */
+    .for-section { background: var(--navy); padding: 64px 6%; }
+    .for-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+    .for-label { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green-lt); margin-bottom: 12px; }
+    .for-title { font-family: 'Sora', sans-serif; font-size: clamp(1.5rem, 2.5vw, 2rem); font-weight: 800; color: #fff; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 16px; }
+    .for-desc { font-size: 0.95rem; line-height: 1.7; color: rgba(255,255,255,0.55); }
+    .for-checks { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+    .for-checks li { display: flex; align-items: flex-start; gap: 12px; font-size: 0.92rem; color: rgba(255,255,255,0.78); line-height: 1.55; }
+    .for-check-icon { width: 22px; height: 22px; background: rgba(46,168,78,0.15); border: 1px solid rgba(78,203,110,0.3); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; font-size: 0.7rem; color: var(--green-lt); }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .hero-inner { grid-template-columns: 1fr; text-align: center; }
+      .hero-visual { margin-top: 20px; }
+      .hero > .hero-inner > div > p { margin: 0 auto 36px; }
+      .hero-actions { justify-content: center; }
+      .nav-links { display: none; }
+      .nav-hamburger { display: flex; }
+      .steps::before { display: none; }
+      .pricing-card { padding: 36px 24px; }
+      .for-inner { grid-template-columns: 1fr; gap: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-logo" href="#">
+      <img src="logo-icon.png" alt="Trip-Ledger icon" />
+      <div class="nav-logo-text"><span class="trip">Trip-</span><span class="ledger">Ledger</span></div>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#for-section">Who It's For</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how">How It Works</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="download.html" class="nav-cta">Start Free Trial</a></li>
+    </ul>
+    <button class="nav-hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- MOBILE MENU -->
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="#for-section" onclick="closeMobile()">Who It's For</a>
+    <a href="#features" onclick="closeMobile()">Features</a>
+    <a href="#how" onclick="closeMobile()">How It Works</a>
+    <a href="#pricing" onclick="closeMobile()">Pricing</a>
+    <a href="#faq" onclick="closeMobile()">FAQ</a>
+    <a href="download.html" class="mobile-cta">Start Free Trial →</a>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge"><span></span>Built for Small NEMT Providers</div>
+        <h1>Dispatch Smarter.<br/><span class="accent">Bill Faster.</span><br/>Grow Confidently.</h1>
+        <p>Trip-Ledger helps small NEMT providers manage trips, drivers, and billing in one place — without the enterprise price tag or the learning curve.</p>
+        <div class="hero-actions">
+          <a href="download.html" class="btn-primary">Start Your Free Trial</a>
+          <a href="#how" class="btn-outline">See How It Works</a>
+        </div>
+        <p class="hero-trial-note"><strong>30 days free.</strong> No payment method required to get started. Windows &amp; Mac.</p>
+        <div style="margin-top:14px; display:inline-flex; align-items:center; gap:10px; background:linear-gradient(135deg, rgba(7,28,15,0.9), rgba(7,20,38,0.9)); border:1.5px solid rgba(78,203,110,0.5); border-radius:10px; padding:11px 18px; box-shadow: 0 0 24px rgba(46,168,78,0.2);">
+          <span style="font-size:1.1rem;">🔒</span>
+          <div>
+            <div style="font-family:'Sora',sans-serif; font-size:0.82rem; font-weight:800; color:var(--green-lt); margin-bottom:2px;">Founder's Rate — Ends May 15, 2026</div>
+            <div style="font-size:0.78rem; color:rgba(255,255,255,0.6); line-height:1.4;">Start a free trial → subscribe → pay <strong style="color:#fff;">$100/month for life</strong>, as long as you never cancel.</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-logo-wrap">
+          <div class="hero-glow"></div>
+          <img src="logo-full.png" alt="Trip-Ledger" style="width:340px;max-width:100%;filter:drop-shadow(0 30px 60px rgba(19,86,214,0.5));" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stats-inner">
+      <div class="stat"><div class="stat-num">30</div><div class="stat-label">Day Free Trial</div></div>
+      <div class="stat"><div class="stat-num">$0</div><div class="stat-label">To Get Started</div></div>
+      <div class="stat"><div class="stat-num">7</div><div class="stat-label">Drivers Included</div></div>
+      <div class="stat"><div class="stat-num">Win &amp; Mac</div><div class="stat-label">Both Platforms</div></div>
+    </div>
+  </div>
+
+  <!-- WHO IS THIS FOR -->
+  <section class="for-section" id="for-section">
+    <div class="for-inner">
+      <div>
+        <div class="for-label">Who It's For</div>
+        <h2 class="for-title">Built for Operators Who Run Lean and Work Hard</h2>
+        <p class="for-desc">If you run 1–10 vehicles, manage your own drivers, and spend your mornings manually entering broker manifests — Trip-Ledger was built specifically for you. Not for enterprise fleets with IT departments. For the operator doing it all themselves.</p>
+      </div>
+      <ul class="for-checks">
+        <li><div class="for-check-icon">✓</div>You're working with one or more Medicaid brokers</li>
+        <li><div class="for-check-icon">✓</div>You manually enter trip data from Excel files every morning</li>
+        <li><div class="for-check-icon">✓</div>You text or call drivers throughout the day to check status</li>
+        <li><div class="for-check-icon">✓</div>Billing takes hours at the end of the week</li>
+        <li><div class="for-check-icon">✓</div>You can't justify $500+/month for enterprise software</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- HIPAA TRUST BANNER -->
+  <div style="background:#fff; border-bottom: 1px solid var(--gray-lt); padding: 22px 6%;">
+    <div style="max-width:1200px; margin:0 auto; display:flex; align-items:center; justify-content:center; gap:40px; flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:1.4rem;">🔒</span>
+        <div>
+          <div style="font-family:'Sora',sans-serif;font-size:0.82rem;font-weight:700;color:var(--navy);">HIPAA Compliant</div>
+          <div style="font-size:0.75rem;color:var(--gray);">Built to meet HIPAA standards</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:1.4rem;">🚫</span>
+        <div>
+          <div style="font-family:'Sora',sans-serif;font-size:0.82rem;font-weight:700;color:var(--navy);">Zero Data Storage</div>
+          <div style="font-size:0.75rem;color:var(--gray);">We don't store your data — ever</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:1.4rem;">👁️</span>
+        <div>
+          <div style="font-family:'Sora',sans-serif;font-size:0.82rem;font-weight:700;color:var(--navy);">No Access to Your Records</div>
+          <div style="font-size:0.75rem;color:var(--gray);">We have no ability to view your data</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:1.4rem;">🛡️</span>
+        <div>
+          <div style="font-family:'Sora',sans-serif;font-size:0.82rem;font-weight:700;color:var(--navy);">End-to-End Encrypted</div>
+          <div style="font-size:0.75rem;color:var(--gray);">All driver sync is heavily encrypted</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROBLEM -->
+  <section class="problem" id="problem">
+    <div class="section-inner">
+      <div class="section-tag">Sound Familiar?</div>
+      <h2 class="section-title fade-up">You Didn't Start a Transport Business<br/>to Spend Half Your Day on Paperwork.</h2>
+      <p class="section-sub fade-up">But that's where most small NEMT operators end up. Here's what's eating your time.</p>
+      <div class="problem-grid">
+        <div class="problem-card fade-up">
+          <div class="problem-icon">📋</div>
+          <h3>Manual Trip Entry Every Morning</h3>
+          <p>Broker exports arrive as Excel files and you spend an hour typing them in — or worse, managing a whiteboard.</p>
+        </div>
+        <div class="problem-card fade-up">
+          <div class="problem-icon">📱</div>
+          <h3>No Real-Time Driver Visibility</h3>
+          <p>You're calling drivers all day to check status. When something goes wrong, you find out too late.</p>
+        </div>
+        <div class="problem-card fade-up">
+          <div class="problem-icon">🧾</div>
+          <h3>Billing Takes Hours After the Last Trip</h3>
+          <p>Pulling together trip records, signatures, and mileage into billing documents is slow and error-prone.</p>
+        </div>
+        <div class="problem-card fade-up">
+          <div class="problem-icon">💸</div>
+          <h3>Enterprise Software You Can't Afford</h3>
+          <p>The good platforms cost $500–$2,000/month and are built for fleets 10x your size. You're left with spreadsheets.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features" id="features">
+    <div class="section-inner">
+      <div class="section-tag">What You Get</div>
+      <h2 class="section-title fade-up">Everything You Need.<br/>Nothing You Don't.</h2>
+      <p class="section-sub fade-up">Trip-Ledger is focused, fast, and built around how small NEMT operations actually work.</p>
+      <div class="features-grid">
+        <div class="feature-card fade-up">
+          <div class="feature-num">01</div>
+          <div class="feature-icon">📥</div>
+          <h3>Works With Any Broker</h3>
+          <p>Use any broker you work with. Drop their Excel manifest into Trip-Ledger's import screen and your trips are generated for you — greatly reducing the manual work and eliminating the risk of entry errors.</p>
+        </div>
+        <div class="feature-card fade-up">
+          <div class="feature-num">02</div>
+          <div class="feature-icon">🗂️</div>
+          <h3>Dispatch Board</h3>
+          <p>See all your trips in one clean view. Assign drivers, track status, and manage your full day without switching between tools.</p>
+        </div>
+        <div class="feature-card fade-up">
+          <div class="feature-num">03</div>
+          <div class="feature-icon">📲</div>
+          <h3>Driver Mobile App</h3>
+          <p>Drivers get their trips on iOS or Android. They update status as they go — arrived, picked up, dropped off — and it reflects on your dispatch board in real time.</p>
+        </div>
+        <div class="feature-card fade-up">
+          <div class="feature-num">04</div>
+          <div class="feature-icon">✍️</div>
+          <h3>Digital Signature Capture</h3>
+          <p>Riders sign on the driver's phone at pickup and dropoff. Signatures are securely attached to each trip record instantly.</p>
+        </div>
+        <div class="feature-card fade-up">
+          <div class="feature-num">05</div>
+          <div class="feature-icon">📄</div>
+          <h3>On-Demand Billing to Any Broker</h3>
+          <p>Trip-Ledger generates billing documents based on the trips your drivers completed — formatted for whichever broker you work with. Request them whenever you're ready. No more manual calculations, no more hunting through records.</p>
+        </div>
+        <div class="feature-card fade-up">
+          <div class="feature-num">06</div>
+          <div class="feature-icon">📊</div>
+          <h3>Business KPI Dashboard</h3>
+          <p>Track your operation's performance at a glance. Total trips, completion rate, cancellations, no-shows, revenue trends, and outcome breakdowns — all presented in a clear stats dashboard so you always know how your business is doing.</p>
+        </div>
+        <div class="feature-card fade-up">
+          <div class="feature-num">07</div>
+          <div class="feature-icon">💰</div>
+          <h3>Driver Pay Calculation</h3>
+          <p>Know exactly what each driver earned at the end of every shift. No spreadsheets. No back-and-forth.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how" id="how">
+    <div class="section-inner">
+      <div class="section-tag">Simple Process</div>
+      <h2 class="section-title fade-up">Up and Running in Minutes</h2>
+      <p class="section-sub fade-up">No long onboarding. No IT department required. Just download and go.</p>
+      <div class="steps">
+        <div class="step fade-up">
+          <div class="step-num">1</div>
+          <h3>Download &amp; Install</h3>
+          <p>Works on Windows and Mac. Takes under 5 minutes to install and set up your account.</p>
+        </div>
+        <div class="step fade-up">
+          <div class="step-num">2</div>
+          <h3>Import Your Trips</h3>
+          <p>Upload your broker's Excel manifest. Your trips load instantly — no typing required.</p>
+        </div>
+        <div class="step fade-up">
+          <div class="step-num">3</div>
+          <h3>Assign &amp; Dispatch</h3>
+          <p>Assign trips to drivers from the board. Drivers get their schedule on the mobile app.</p>
+        </div>
+        <div class="step fade-up">
+          <div class="step-num">4</div>
+          <h3>Complete &amp; Bill</h3>
+          <p>Drivers complete trips and collect signatures. Billing documents are ready the moment the last trip is done.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+    </div>
+  </section>
+
+  <!-- MID-PAGE CTA -->
+  <div style="background: var(--offwhite); padding: 48px 6%; text-align:center; border-top: 1px solid var(--gray-lt); border-bottom: 1px solid var(--gray-lt);">
+    <div style="max-width:600px; margin:0 auto;">
+      <p style="font-family:'Sora',sans-serif; font-size:1.2rem; font-weight:700; color:var(--navy); margin-bottom:10px;">Ready to see it for yourself?</p>
+      <p style="font-size:0.9rem; color:var(--gray); margin-bottom:24px;">Experience the value for yourself — no payment method required to get started.</p>
+      <a href="download.html" class="btn-primary" style="display:inline-block;">Start Your Free 30-Day Trial</a>
+      <p style="font-size:0.78rem; color:var(--gray); margin-top:12px;">Windows &amp; Mac &nbsp;·&nbsp; No credit card &nbsp;·&nbsp; Full access</p>
+    </div>
+  </div>
+
+  <!-- PRICING -->
+  <section class="pricing" id="pricing">
+    <div class="section-inner">
+      <div class="section-tag">Pricing</div>
+      <h2 class="section-title fade-up">Priced for Small Providers.<br/>Not Enterprise.</h2>
+
+      <!-- Founder's Rate Deal -->
+      <div class="founders-deal fade-up">
+        <div class="founders-deal-bg"></div>
+        <div class="founders-deal-header">
+          <div class="founders-deal-header-left">
+            <span>⭐ Founder's Rate — Limited Time</span>
+          </div>
+          <span class="deal-expires-pill">Offer Ends May 15, 2026</span>
+        </div>
+        <div class="founders-deal-body">
+          <div class="founders-deal-eyebrow">Exclusive Early Provider Offer</div>
+          <div class="founders-deal-title">
+            Start a free trial. Subscribe before May 15.<br/>
+            <span>$100/month locked in for life — even as prices rise.</span>
+          </div>
+          <ul class="founders-deal-steps">
+            <li>
+              <div class="deal-step-num s1">1</div>
+              <div><strong>Start your free 30-day trial</strong> — no payment method required to get started.</div>
+            </li>
+            <li>
+              <div class="deal-step-num s2">2</div>
+              <div><strong>Become a subscriber</strong> at the end of your trial before May 15, 2026.</div>
+            </li>
+            <li>
+              <div class="deal-step-num s3">3</div>
+              <div><strong>Your rate is locked in permanently</strong> — but only as long as you stay continuously subscribed. Cancel at any time and the Founder's Rate is gone for good. If you ever resubscribe, you'll pay whatever the current rate is at that time.</div>
+            </li>
+          </ul>
+          <div class="founders-deal-divider"></div>
+          <div class="deal-countdown-row">
+            <span class="deal-countdown-label">Offer expires in:</span>
+            <div class="deal-countdown">
+              <div class="countdown-unit">
+                <span class="countdown-num" id="cd-days">--</span>
+                <span class="countdown-lbl">Days</span>
+              </div>
+              <span class="countdown-sep">:</span>
+              <div class="countdown-unit">
+                <span class="countdown-num" id="cd-hours">--</span>
+                <span class="countdown-lbl">Hours</span>
+              </div>
+              <span class="countdown-sep">:</span>
+              <div class="countdown-unit">
+                <span class="countdown-num" id="cd-mins">--</span>
+                <span class="countdown-lbl">Mins</span>
+              </div>
+              <span class="countdown-sep">:</span>
+              <div class="countdown-unit">
+                <span class="countdown-num" id="cd-secs">--</span>
+                <span class="countdown-lbl">Secs</span>
+              </div>
+            </div>
+          </div>
+          <div class="founders-deal-fine"><strong>How it works:</strong> Start a free trial on or before May 15, 2026 and convert to a paid subscription. Your $100/month rate is then locked in for as long as you remain a continuous subscriber — meaning you never cancel. <strong>If you cancel at any point, your Founder's Rate is permanently forfeited.</strong> Resubscribing after a cancellation means paying the current rate at that time, whatever it may be.</div>
+        </div>
+      </div>
+
+      <div class="pricing-card-wrap">
+        <div class="pricing-card fade-up">
+          <div class="trial-badge">30-Day Free Trial</div>
+          <h3>Trip-Ledger — Full Access</h3>
+          <p class="tagline">Experience the value for yourself — no payment method required to get started. Full access for 30 days, no strings attached.</p>
+          <div class="price-row">
+            <span class="price-amount">$100</span>
+            <span class="price-period">/ month after trial</span>
+          </div>
+          <p class="price-note">Includes up to 7 drivers &nbsp;·&nbsp; $20/month per additional driver</p>
+          <ul class="price-features">
+            <li><span class="check">✓</span> Works with any broker — drop in their Excel, trips generated for you</li>
+            <li><span class="check">✓</span> On-demand billing documents for any broker</li>
+            <li><span class="check">✓</span> Full dispatch board</li>
+            <li><span class="check">✓</span> Driver mobile app (iOS &amp; Android)</li>
+            <li><span class="check">✓</span> Real-time trip status — encrypted driver sync</li>
+            <li><span class="check">✓</span> Digital signature capture</li>
+            <li><span class="check">✓</span> Driver pay calculation</li>
+            <li><span class="check">✓</span> Business KPI dashboard — trips, revenue, completion rate &amp; more</li>
+            <li><span class="check">✓</span> HIPAA compliant — no data stored, no access by us</li>
+            <li><span class="check">✓</span> Runs fully offline except for encrypted driver sync</li>
+            <li><span class="check">✓</span> Windows &amp; Mac desktop app</li>
+          </ul>
+          <a href="download.html" class="btn-primary" style="display:block;text-align:center;">Start Free — No Card Needed</a>
+          <div style="margin-top:14px; padding:12px 16px; background:rgba(46,168,78,0.07); border:1px solid rgba(78,203,110,0.2); border-radius:8px; font-size:0.8rem; color:rgba(78,203,110,0.85); text-align:center; line-height:1.6;">
+            🔒 Start your trial by May 15, 2026, subscribe, and this rate is locked in forever.
+          </div>
+          <div class="pricing-mission">
+            <strong>Why we keep prices low:</strong> Trip-Ledger is built specifically for small and growing NEMT providers. We know margins are tight. We believe every provider deserves professional-grade software — no matter how small. That's why we give you 30 days completely free, so you can see the value for yourself before spending a single cent.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq" id="faq">
+    <div class="section-inner">
+      <div class="section-tag">FAQ</div>
+      <h2 class="section-title fade-up">Common Questions</h2>
+      <div class="faq-grid">
+        <div class="faq-item fade-up">
+          <h4>Does it work on Windows and Mac?</h4>
+          <p>Yes. Trip-Ledger is a desktop application that runs natively on both Windows and macOS.</p>
+        </div>
+        <div class="faq-item fade-up">
+          <h4>Do my drivers need a smartphone?</h4>
+          <p>Yes. Drivers use the Trip-Ledger mobile app on iOS or Android to receive trips, update status, and collect signatures.</p>
+        </div>
+        <div class="faq-item fade-up">
+          <h4>Which brokers are supported for import?</h4>
+          <p>All of them. We don't lock you into specific brokers. Just bring the Excel file your broker provides, drop it into the Import Trips screen, and your trips are generated instantly.</p>
+        </div>
+        <div class="faq-item fade-up">
+          <h4>Is Trip-Ledger HIPAA compliant?</h4>
+          <p>Yes. Trip-Ledger is built with HIPAA compliance at its core. All member and trip data is stored locally on your own machine — we have no server-side storage of your data and no ability to access or view it. Your patients' information never leaves your control.</p>
+        </div>
+        <div class="faq-item fade-up">
+          <h4>Is my data secure?</h4>
+          <p>Completely. We don't store your data and we have no ability to see it. The only time an internet connection is used is to transfer trip information to and from the driver app — and that transfer is protected with heavy end-to-end encryption. Everything else runs entirely offline on your machine.</p>
+        </div>
+        <div class="faq-item fade-up">
+          <h4>What happens after the 30-day trial?</h4>
+          <p>After 30 days you can continue at $100/month for up to 7 drivers. If Trip-Ledger isn't the right fit, just stop — no charges, no cancellation fees.</p>
+        </div>
+        <div class="faq-item fade-up">
+          <h4>Do I need internet to use Trip-Ledger?</h4>
+          <p>Almost never. Trip-Ledger runs fully offline. Internet is only needed for brief moments — when sending a trip assignment to a driver, and when a driver taps an action like Arrived, Picked Up, or Dropped Off. Those status updates transmit in seconds, heavily encrypted, and that's it. Everything else — importing trips, dispatching, generating bills, calculating driver pay — works entirely on your machine with no connection required.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="cta-section">
+    <h2>Ready to Run a Tighter Operation?</h2>
+    <p>Experience the value for yourself — no payment method required to get started.</p>
+    <a href="download.html" class="btn-primary">Get Started Free — 30 Days, No Card</a>
+    <p class="cta-no-card">Windows &amp; Mac &nbsp;·&nbsp; No credit card &nbsp;·&nbsp; No commitment</p>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">
+      <img src="logo-icon.png" alt="Trip-Ledger" style="height:30px;width:auto;" />
+      <div class="nav-logo-text" style="font-family:'Sora',sans-serif;font-size:1rem;font-weight:800;"><span class="trip" style="color:#fff;">Trip-</span><span class="ledger" style="color:var(--green-lt);">Ledger</span></div>
+    </div>
+    <p>© 2026 Trip-Ledger. All rights reserved.</p>
+    <div class="footer-links">
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Use</a>
+      <a href="#">Contact</a>
+    </div>
+  </footer>
+
+  <script>
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+    // Mobile menu
+    const hamburger = document.getElementById('hamburger');
+    const mobileMenu = document.getElementById('mobile-menu');
+    hamburger.addEventListener('click', () => {
+      mobileMenu.classList.toggle('open');
+    });
+    function closeMobile() {
+      mobileMenu.classList.remove('open');
+    }
+
+    // Founder's Rate Countdown
+    function updateCountdown() {
+      const deadline = new Date('2026-05-15T23:59:59').getTime();
+      const now = new Date().getTime();
+      const diff = deadline - now;
+      if (diff <= 0) {
+        ['cd-days','cd-hours','cd-mins','cd-secs'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = '00';
+        });
+        return;
+      }
+      const days  = Math.floor(diff / (1000*60*60*24));
+      const hours = Math.floor((diff % (1000*60*60*24)) / (1000*60*60));
+      const mins  = Math.floor((diff % (1000*60*60)) / (1000*60));
+      const secs  = Math.floor((diff % (1000*60)) / 1000);
+      const fmt = n => String(n).padStart(2,'0');
+      const dEl = document.getElementById('cd-days');
+      const hEl = document.getElementById('cd-hours');
+      const mEl = document.getElementById('cd-mins');
+      const sEl = document.getElementById('cd-secs');
+      if (dEl) dEl.textContent = fmt(days);
+      if (hEl) hEl.textContent = fmt(hours);
+      if (mEl) mEl.textContent = fmt(mins);
+      if (sEl) sEl.textContent = fmt(secs);
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+  </script>
+</body>
+</html>
